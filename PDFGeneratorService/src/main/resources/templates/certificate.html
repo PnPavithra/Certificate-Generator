@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    @page { size: A4; margin: 0; }
+
+    body {
+      width: 210mm;
+      height: 297mm;
+      font-family: "Playfair Display", serif;
+      background: #f8f6f2;
+      border: 10px solid #444;
+      text-align: center;
+    }
+
+    .title {
+      margin-top: 60px;
+      font-size: 48px;
+    }
+
+    .name {
+      margin: 40px 0;
+      font-size: 42px;
+      font-style: italic;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="title">Certificate of Completion</div>
+
+  <p>Proudly presented to</p>
+
+  <div class="name">{{NAME}}</div>
+
+  <p>
+    for completing the <b>{{COURSE}}</b> course<br/>
+    from <b>{{COLLEGE}}</b>
+  </p>
+
+  <p>Date: {{DATE}}</p>
+
+</body>
+</html>

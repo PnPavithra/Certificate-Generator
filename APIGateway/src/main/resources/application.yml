@@ -11,42 +11,12 @@ spring:
         locator:
           enabled: true
           lower-case-service-id: true
-
       globalcors:
         corsConfigurations:
           '[/**]':
             allowedOrigins: "*"
             allowedMethods: "*"
             allowedHeaders: "*"
-
-      routes:
-
-        # ============================
-        #   WAREHOUSE SERVICE ROUTE
-        # ============================
-        - id: warehouse-service
-          uri: lb://WAREHOUSE-SERVICE
-          predicates:
-            - Path=/warehouse/**
-
-
-        # ============================
-        #   ORDER SERVICE ROUTE
-        # ============================
-        - id: order-service
-          uri: lb://ORDER-SERVICE
-          predicates:
-            - Path=/orders/**
-
-
-        # ============================
-        #   ORCHESTRATION SERVICE ROUTE
-        # ============================
-        - id: orchestration-service
-          uri: lb://ORCHESTRATION-SERVICE
-          predicates:
-            - Path=/orchestration/**
-
 
 eureka:
   client:
