@@ -41,8 +41,22 @@ public class StudentController {
     // Delete (optional)
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!repo.existsById(id)) return ResponseEntity.notFound().build();
+        if (!repo.existsById(id))
+            return ResponseEntity.notFound().build();
         repo.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // Update student
+    @PutMapping("/{id}")
+    public ResponseEntity<Student> updateStudent(@PathVariable Long id, @RequestBody Student studentDetails) {
+        return repo.findById(id).map(student -> {
+            student.setName(studentDetails.getName());
+            student.setEmail(studentDetails.getEmail());
+            student.setCollege(studentDetails.getCollege());
+            student.setCourse(studentDetails.getCourse());
+            Student updatedStudent = repo.save(student);
+            return ResponseEntity.ok(updatedStudent);
+        }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

@@ -4,51 +4,87 @@
     <meta charset="UTF-8"/>
     <title>Certificate of Completion</title>
     <style>
+        @page {
+            size: A4;
+            margin: 0; /* Avoid extra page margins for PDF */
+        }
+
         body {
-            font-family: 'Helvetica', serif;
-            text-align: center;
-            border: 10px solid #787878;
-            padding: 50px;
-            margin: 20px;
+            font-family: 'Playfair Display', serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
+
         .container {
-            width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #f9f9f9;
+            width: 210mm; /* A4 width */
+            min-height: 297mm; /* A4 height */
+            padding: 20mm;
+            background-color: #fff;
+            border: 12px solid #444;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
         }
+
         .header {
-            font-size: 50px;
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 20px;
+            font-size: 36pt;
+            font-weight: 700;
+            margin-bottom: 10mm;
         }
+
         .subheader {
-            font-size: 25px;
+            font-size: 16pt;
+            margin-bottom: 10mm;
             color: #555;
-            margin-bottom: 40px;
         }
-        .content {
-            font-size: 20px;
-            margin: 30px 0;
-            line-height: 1.6;
-        }
+
         .name {
-            font-size: 35px;
-            font-weight: bold;
-            text-decoration: underline;
+            font-size: 28pt;
+            font-weight: 700;
             color: #2c3e50;
+            margin-bottom: 10mm;
+            text-decoration: underline;
         }
-        .signature {
-            margin-top: 50px;
+
+        .content {
+            font-size: 14pt;
+            line-height: 1.8;
+            margin-bottom: 15mm;
+        }
+
+        .signature-section {
             display: flex;
             justify-content: space-between;
-            padding: 0 50px;
+            width: 100%;
+            max-width: 180mm; /* leave padding on sides */
+            margin-top: 20mm; /* spacing from content */
         }
-        .sig-line {
-            border-top: 1px solid #333;
-            width: 200px;
-            margin-top: 10px;
+
+        .signature-section {
+            text-align: center; /* center the inline-block elements */
+            margin-top: 20mm; 
+        }
+
+        .signature {
+            display: inline-block; /* keeps them side by side in PDF */
+            text-align: center;
+            margin: 0 40px; /* spacing between signatures */
+        }
+
+        .certificate-id {
+            position: absolute;
+            bottom: 10mm;
+            width: 100%;
+            text-align: center;
+            font-size: 10pt;
+            color: #777;
         }
     </style>
 </head>
@@ -66,19 +102,18 @@
             <strong>{{COLLEGE}}</strong>
         </div>
 
-        <div class="signature">
-            <div style="float: left; text-align: center;">
+        <div class="signature-section">
+            <div class="signature">
                 <div class="sig-line"></div>
                 <div>Instructor Signature</div>
             </div>
-            <div style="float: right; text-align: center;">
+            <div class="signature">
                 <div class="sig-line"></div>
                 <div>Director Signature</div>
             </div>
-            <div style="clear: both;"></div>
         </div>
-        
-        <div style="margin-top: 50px; font-size: 12px; color: #777;">
+
+        <div class="certificate-id">
             Certificate ID: {{ID}}
         </div>
     </div>

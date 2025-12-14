@@ -7,23 +7,27 @@ spring:
 
   cloud:
     gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+          
       routes:
         - id: student-service
           uri: lb://STUDENT-SERVICE
           predicates:
             - Path=/students/**
+
         - id: certificate-service
-          uri: lb://CERTIFICATE_SERVICE
+          uri: lb://CERTIFICATE-SERVICE
           predicates:
             - Path=/certificate/**
+
         - id: email-service
           uri: lb://EMAIL-SERVICE
           predicates:
             - Path=/email/**
-      discovery:
-        locator:
-          enabled: true
-          lower-case-service-id: true
+      
       globalcors:
         corsConfigurations:
           '[/**]':
