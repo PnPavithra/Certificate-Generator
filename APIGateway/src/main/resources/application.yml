@@ -4,36 +4,54 @@ server:
 spring:
   application:
     name: API-GATEWAY
+  web:
+    resources:
+      add-mappings: false
 
   cloud:
     gateway:
       discovery:
         locator:
-          enabled: true
+          enabled: false
           lower-case-service-id: true
-          
-      routes:
-        - id: student-service
-          uri: lb://STUDENT-SERVICE
-          predicates:
-            - Path=/students/**
-
-        - id: certificate-service
-          uri: lb://CERTIFICATE-SERVICE
-          predicates:
-            - Path=/certificate/**
-
-        - id: email-service
-          uri: lb://EMAIL-SERVICE
-          predicates:
-            - Path=/email/**
       
       globalcors:
         corsConfigurations:
-          '[/**]':
+          "[/**]":
             allowedOrigins: "*"
             allowedMethods: "*"
             allowedHeaders: "*"
+          
+      routes:
+        - id: certificate-root
+          uri: http://localhost:8086/certificate/test
+          predicates:
+            - Path=/certificate
+          order: 1
+
+        - id: email-root
+          uri: http://localhost:8087/email/test
+          predicates:
+            - Path=/email
+          order: 2
+
+        - id: student-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/students/**
+          order: 10
+
+        - id: certificate-service
+          uri: http://localhost:8086
+          predicates:
+            - Path=/certificate/**
+          order: 11
+
+        - id: email-service
+          uri: http://localhost:8087
+          predicates:
+            - Path=/email/**
+          order: 12
 
 eureka:
   client:
@@ -42,4 +60,8 @@ eureka:
 
 logging:
   level:
-    org.springframework.cloud.gateway: DEBUG
+    root: INFO
+    org.springframework.cloud.gateway: TRACE
+    org.springframework.cloud.loadbalancer: TRACE
+    org.springframework.web.reactive: DEBUG
+    reactor.netty: DEBUG

@@ -15,6 +15,9 @@ public class Certificate {
     private String certificateUrl;
     private String college;
 
+    private String status; // PENDING, APPROVED, REJECTED
+    private Long studentId;
+
     // Getters and Setters
     public Long getId() {
         return id;
@@ -22,6 +25,22 @@ public class Certificate {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public Long getStudentId() {
+        return studentId;
+    }
+
+    public void setStudentId(Long studentId) {
+        this.studentId = studentId;
     }
 
     public String getStudentName() {

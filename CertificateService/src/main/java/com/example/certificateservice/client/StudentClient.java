@@ -5,7 +5,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-@FeignClient(name = "STUDENT-SERVICE", path = "/students")
+@FeignClient(name = "STUDENT-SERVICE", url = "http://localhost:8081", path = "/students")
 public interface StudentClient {
 
     @GetMapping("/{id}")

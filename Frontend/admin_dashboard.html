@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container dashboard-grid">
+        <aside class="sidebar">
+            <h2>Admin Menu</h2>
+            <button class="nav-btn active" onclick="loadView('certs')">Certificate Requests</button>
+            <button class="nav-btn" onclick="loadView('students')">Manage Students</button>
+            <br><br>
+            <button class="danger" onclick="logout()">Logout</button>
+        </aside>
+
+        <main id="content" class="glass-card">
+            <!-- Dynamic Content -->
+        </main>
+    </div>
+
+    <!-- Add Student Modal (Simple prompt implementation in JS for speed) -->
+
+    <script src="app.js"></script>
+    <script>
+        loadView('certs');
+
+        async function loadView(view) {
+            const content = document.getElementById('content');
+            if (view === 'certs') {
+                content.innerHTML = '<h2>Loading Requests...</h2>';
+                const certs = await apiCall('/certificate/all');
+
+                let html = `
+                    <h2>Certificate Requests</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Cert ID</th>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>Course</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                if (certs) certs.forEach(c => {
+                    const status = c.status || 'PENDING';
+                    let actions = '-';
+                    if (status === 'PENDING') {
+                        actions = `
+                            <button class="success" style="padding: 5px 15px; font-size: 0.8rem" onclick="updateCert(${c.id}, 'approve')">Approve</button>
+                            <button class="danger" style="padding: 5px 15px; font-size: 0.8rem" onclick="updateCert(${c.id}, 'reject')">Reject</button>
+                        `;
+                    }
+
+                    html += `
+                        <tr>
+                            <td>${c.id || '-'}</td>
+                            <td>${c.studentId || '-'}</td>
+                            <td>${c.studentName}</td>
+                            <td>${c.course}</td>
+                            <td><span class="status-badge status-${status}">${status}</span></td>
+                            <td>${actions}</td>
+                        </tr>
+                    `;
+                });
+                content.innerHTML = html + '</tbody></table>';
+
+            } else if (view === 'students') {
+                content.innerHTML = '<h2>Loading Students...</h2>';
+                const students = await apiCall('/students');
+
+                let html = `
+                    <div class="flex-row">
+                        <h2>Manage Students</h2>
+                        <button onclick="addStudent()">+ Add Student</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                if (students) students.forEach(s => {
+                    html += `
+                        <tr>
+                            <td>${s.id}</td>
+                            <td>${s.name}</td>
+                            <td>${s.email}</td>
+                            <td>
+                                <button onclick="deleteStudent(${s.id})" class="danger" style="padding: 5px 10px; font-size:0.8rem">X</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                content.innerHTML = html + '</tbody></table>';
+            }
+        }
+
+        async function updateCert(id, action) {
+            if (!confirm(`Are you sure you want to ${action} this request?`)) return;
+            const res = await apiCall(`/certificate/${action}/${id}`, 'PUT');
+            if (res) {
+                alert(`Request ${action}d!`);
+                loadView('certs');
+            }
+        }
+
+        async function addStudent() {
+            // Simple prompt based input for now (Premium modal takes more logic)
+            // Ideally use a hidden form toggling
+            const name = prompt("Enter Name:");
+            if (!name) return;
+            const email = prompt("Enter Email:");
+            const college = prompt("Enter College:");
+            const course = prompt("Enter Course:");
+
+            const body = { name, email, college, course };
+            const res = await apiCall('/students', 'POST', body);
+            if (res) {
+                alert("Student added!");
+                loadView('students');
+            }
+        }
+
+        async function deleteStudent(id) {
+            if (confirm("Delete this student?")) {
+                await apiCall(`/students/${id}`, 'DELETE');
+                loadView('students');
+            }
+        }
+    </script>
+</body>
+
+</html>

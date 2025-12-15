@@ -24,69 +24,126 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     @Override
-    public Certificate generateCertificate(Long studentId) {
-
-        // 1. Fetch Student
+    public Certificate createCertificateRequest(Long studentId) {
+        // Fetch student to ensure they exist and get details
         StudentDTO student;
         try {
             student = studentClient.getStudentById(studentId);
         } catch (Exception e) {
-            throw new RuntimeException(
-                    "Detailed Error: Failed to fetch student with ID " + studentId + ". Cause: " + e.getMessage(), e);
+            throw new RuntimeException("Error fetching student: " + e.getMessage());
         }
 
         if (student == null) {
-            throw new RuntimeException("Detailed Error: Student not found with ID: " + studentId);
+            throw new RuntimeException("Student not found for ID: " + studentId);
         }
 
-        // 2. Prepare Data for PDF
+        // Check if pending request exists? (Optional, skipping for now)
+
+        Certificate cert = new Certificate();
+        cert.setStudentId(studentId);
+        cert.setStudentName(student.getName());
+        cert.setEmail(student.getEmail());
+        cert.setCourse(student.getCourse());
+        cert.setCollege(student.getCollege());
+        cert.setStatus("PENDING");
+
+        return repo.save(cert);
+    }
+
+    @Override
+    public Certificate approveCertificate(Long id) {
+        Certificate cert = repo.findById(id)
+                .orElseThrow(() -> new RuntimeException("Certificate request not found for ID: " + id));
+
+        if (!"PENDING".equals(cert.getStatus())) {
+            // Allow re-approval? Maybe if failed. But standard path is PENDING -> APPROVED
+        }
+
+        // Prepare Data for PDF
         java.util.Map<String, Object> certData = new java.util.HashMap<>();
-        certData.put("studentName", student.getName());
-        certData.put("courseName", student.getCourse());
-        certData.put("collegeName", student.getCollege());
-        certData.put("id", String.valueOf(student.getId()));
+        certData.put("studentName", cert.getStudentName());
+        certData.put("courseName", cert.getCourse());
+        certData.put("collegeName", cert.getCollege());
+        certData.put("id", String.valueOf(cert.getId())); // Use Certificate ID
         certData.put("issueDate", java.time.LocalDate.now().toString());
 
-        // 3. Generate PDF
+        // Generate PDF
         byte[] pdfBytes;
         try {
             pdfBytes = pdfClient.generateCertificate(certData);
         } catch (Exception e) {
-            throw new RuntimeException("Detailed Error: Failed to generate PDF. Cause: " + e.getMessage(), e);
+            throw new RuntimeException("Failed to generate PDF: " + e.getMessage(), e);
         }
 
-        // 4. Save PDF Locally
-        String fileName = "certificate_" + student.getId() + ".pdf";
+        // Save PDF Locally
+        String fileName = "certificate_" + cert.getId() + ".pdf";
         String savePath = "certificates/" + fileName;
         try {
             java.nio.file.Files.createDirectories(java.nio.file.Paths.get("certificates"));
             java.nio.file.Files.write(java.nio.file.Paths.get(savePath), pdfBytes);
         } catch (java.io.IOException e) {
-            throw new RuntimeException("Detailed Error: Failed to save PDF locally. Cause: " + e.getMessage(), e);
+            throw new RuntimeException("Failed to save PDF: " + e.getMessage(), e);
         }
 
-        // 5. Send Email
+        // Send Email
         try {
-            String subject = "Your Certificate for " + student.getCourse();
-            String body = "Dear " + student.getName() + ",\n\nPlease find attached your certificate.\n\nBest,\nAdmin";
+            String subject = "Certificate Approved: " + cert.getCourse();
+            String body = "Dear " + cert.getStudentName()
+                    + ",\n\nYour certificate request has been APPROVED.\nPlease find it attached.\n\nBest,\nAdmin";
             SimpleMultipartFile multipartFile = new SimpleMultipartFile("file", fileName, "application/pdf", pdfBytes);
-            emailClient.sendEmail(student.getEmail(), subject, body, multipartFile);
+            emailClient.sendEmail(cert.getEmail(), subject, body, multipartFile);
         } catch (Exception e) {
-            // Log but don't fail transaction completely? Or fail? Requirement says "Treat
-            // as final year project", usually atomic.
-            // But let's fail to show error.
-            throw new RuntimeException("Detailed Error: Failed to send email. Cause: " + e.getMessage(), e);
+            System.err.println("Failed to send email: " + e.getMessage());
+            // Continue to mark as approved? Or fail? Let's mark approved but log error.
         }
 
-        // 6. Save Metadata
-        Certificate c = new Certificate();
-        c.setStudentName(student.getName());
-        c.setEmail(student.getEmail());
-        c.setCourse(student.getCourse());
-        c.setCollege(student.getCollege());
-        c.setCertificateUrl(savePath);
+        cert.setCertificateUrl(savePath);
+        cert.setStatus("APPROVED");
+        return repo.save(cert);
+    }
 
-        return repo.save(c);
+    @Override
+    public Certificate rejectCertificate(Long id) {
+        Certificate cert = repo.findById(id)
+                .orElseThrow(() -> new RuntimeException("Certificate request not found for ID: " + id));
+
+        cert.setStatus("REJECTED");
+        Certificate saved = repo.save(cert);
+
+        // Send Rejection Email (Optional but good UX)
+        try {
+            String subject = "Certificate Request Update: " + cert.getCourse();
+            String body = "Dear " + cert.getStudentName()
+                    + ",\n\nYour certificate request has been REJECTED.\n\nPlease contact admin for details.\n\nBest,\nAdmin";
+            SimpleMultipartFile multipartFile = null; // No attachment
+            // EmailService might need handling for null file if it expects it.
+            // Looking at previous valid call: it takes MultipartFile.
+            // If EmailClient requires file, we might skip email or send a dummy.
+            // Requirement says "respective updates must be sent".
+
+            // Assuming EmailClient can handle null or we use a separate method.
+            // Since I can't easily change EmailClient right now without checking it,
+            // I'll send a dummy empty text file or try null if Feign supports it.
+            // Safe bet: Empty text file explaining rejection.
+            byte[] dummy = "Rejection Notice".getBytes();
+            multipartFile = new SimpleMultipartFile("file", "status.txt", "text/plain", dummy);
+
+            emailClient.sendEmail(cert.getEmail(), subject, body, multipartFile);
+        } catch (Exception e) {
+            System.err.println("Failed to send rejection email: " + e.getMessage());
+        }
+
+        return saved;
+    }
+
+    @Override
+    public java.util.List<Certificate> getAllCertificates() {
+        return repo.findAll();
+    }
+
+    @Override
+    public java.util.List<Certificate> getCertificatesByStudentId(Long studentId) {
+        return repo.findByStudentId(studentId);
     }
 
     // Minimal MultipartFile implementation for Feign

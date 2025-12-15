@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Automation System</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div class="glass-card center-text">
+        <h1>Welcome</h1>
+        <p>Certificate Automation System</p>
+        <br>
+        <div id="role-selection">
+            <h2>Select Role</h2>
+            <div class="flex-row">
+                <button onclick="showLogin('student')">Student</button>
+                <button onclick="showLogin('admin')"
+                    style="background: linear-gradient(135deg, #a29bfe, #6c5ce7);">Admin</button>
+            </div>
+        </div>
+
+        <div id="login-form" class="hidden" style="margin-top: 2rem;">
+            <h2 id="login-title">Login</h2>
+            <form onsubmit="handleLogin(event)">
+                <input type="text" id="username" placeholder="Enter ID (e.g. 1)" required>
+                <input type="password" id="password" placeholder="Password (Any)" required>
+                <button type="submit">Login</button>
+                <br><br>
+                <a href="#" onclick="resetView()" style="color: #ccc; text-decoration: none;">Back</a>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        let currentRole = '';
+
+        function showLogin(role) {
+            currentRole = role;
+            document.getElementById('role-selection').classList.add('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('login-title').innerText = role === 'student' ? 'Student Login' : 'Admin Login';
+        }
+
+        function resetView() {
+            document.getElementById('role-selection').classList.remove('hidden');
+            document.getElementById('login-form').classList.add('hidden');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const id = document.getElementById('username').value;
+            // Mock Auth: Just store ID and Role
+            localStorage.setItem('role', currentRole);
+            localStorage.setItem('userId', id);
+
+            if (currentRole === 'student') {
+                window.location.href = 'student_dashboard.html';
+            } else {
+                window.location.href = 'admin_dashboard.html';
+            }
+        }
+    </script>
+</body>
+
+</html>

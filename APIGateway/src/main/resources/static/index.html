@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>API Gateway — Landing</title>
+  <meta http-equiv="refresh" content="5;url=/students" />
+  <style>
+    body{font-family:Segoe UI,Arial,Helvetica,sans-serif;margin:3rem;color:#222}
+    a{color:#0066cc}
+    .box{max-width:800px}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>API Gateway</h1>
+    <p>This gateway fronts the microservices. You will be redirected to the <strong>Students</strong> page in 5 seconds.</p>
+    <ul>
+      <li><a href="/students">Students (via gateway)</a></li>
+      <li><a href="/certificate/test">Certificate (via gateway)</a></li>
+      <li><a href="/email/test">Email (via gateway)</a></li>
+      <li><a href="http://localhost:8761">Eureka Dashboard</a></li>
+      <li><a href="http://localhost:5500">Frontend (static server)</a></li>
+    </ul>
+    <p>If you prefer not to wait, click a link above.</p>
+  </div>
+</body>
+</html>

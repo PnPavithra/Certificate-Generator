@@ -14,9 +14,35 @@ public class CertificateController {
         this.service = service;
     }
 
-    @PostMapping("/generate")
-    public Certificate createCertificate(@RequestParam Long studentId) {
-        return service.generateCertificate(studentId);
+    @PostMapping("/request")
+    public Certificate createRequest(@RequestParam Long studentId) {
+        return service.createCertificateRequest(studentId);
+    }
+
+    @PutMapping("/approve/{id}")
+    public Certificate approveCertificate(@PathVariable Long id) {
+        return service.approveCertificate(id);
+    }
+
+    @PutMapping("/reject/{id}")
+    public Certificate rejectCertificate(@PathVariable Long id) {
+        return service.rejectCertificate(id);
+    }
+
+    @GetMapping("/all")
+    public java.util.List<Certificate> getAll() {
+        return service.getAllCertificates();
+    }
+
+    @GetMapping("/student/{studentId}")
+    public org.springframework.http.ResponseEntity<?> getByStudent(@PathVariable Long studentId) {
+        try {
+            return org.springframework.http.ResponseEntity.ok(service.getCertificatesByStudentId(studentId));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return org.springframework.http.ResponseEntity.internalServerError()
+                    .body("Error fetching certificates: " + e.getMessage());
+        }
     }
 
     @GetMapping("/test")

@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+
+  eureka-server:
+    build: ./eureka-server
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka-server
+
+  student-service:
+    build: ./student-service
+    container_name: student-service
+    depends_on:
+      - eureka-server
+
+  certificate-service:
+    build: ./certificate-service
+    container_name: certificate-service
+    depends_on:
+      - eureka-server
+
+  pdf-generator-service:
+    build: ./pdf-generator-service
+    container_name: pdf-generator-service
+    depends_on:
+      - eureka-server
+
+  email-service:
+    build: ./email-service
+    container_name: email-service
+    depends_on:
+      - eureka-server

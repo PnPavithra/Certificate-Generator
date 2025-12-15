@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Student Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container dashboard-grid">
+        <aside class="sidebar">
+            <h2>Student Menu</h2>
+            <button class="nav-btn active" onclick="loadView('my-certs')">My Certificates</button>
+            <button class="nav-btn" onclick="loadView('request-cert')">Request Certificate</button>
+            <br><br>
+            <button class="danger" onclick="logout()">Logout</button>
+        </aside>
+
+        <main id="content" class="glass-card">
+            <!-- Dynamic Content -->
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Load initial view
+        loadView('my-certs');
+
+        async function loadView(view) {
+            const content = document.getElementById('content');
+            // Update buttons
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            event && event.target.matches('.nav-btn') ? event.target.classList.add('active') : null;
+
+            if (view === 'my-certs') {
+                content.innerHTML = '<h2>Loading...</h2>';
+                const certs = await apiCall(`/certificate/student/${USER_ID}`);
+                if (!certs) {
+                    content.innerHTML = '<h2>Error loading certificates</h2>';
+                    return;
+                }
+
+                let html = `
+                    <h2>My Certificates</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Cert ID</th>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Course</th>
+                                <th>College</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                certs.forEach(c => {
+                    const statusClass = `status-${c.status || 'PENDING'}`;
+                    const action = c.status === 'APPROVED' ? `<a href="#" onclick="alert('File at: ${c.certificateUrl}')" style="color:white">Download</a>` : '-';
+
+                    html += `
+                        <tr>
+                            <td>${c.id || '-'}</td>
+                            <td>${c.studentId || '-'}</td>
+                            <td>${c.studentName || '-'}</td>
+                            <td>${c.course}</td>
+                            <td>${c.college}</td>
+                            <td><span class="status-badge ${statusClass}">${c.status || 'PENDING'}</span></td>
+                            <td>${action}</td>
+                        </tr>
+                    `;
+                });
+
+                html += '</tbody></table>';
+                content.innerHTML = html;
+
+            } else if (view === 'request-cert') {
+                content.innerHTML = `
+                    <h2>Request New Certificate</h2>
+                    <p>Click below to request a certificate for your completion.</p>
+                    <br>
+                    <button class="success" onclick="requestCert()">Submit Request</button>
+                `;
+            }
+        }
+
+        async function requestCert() {
+            if (confirm('Are you sure you want to request a certificate?')) {
+                // Post to /certificate/request?studentId=...
+                const res = await apiCall(`/certificate/request?studentId=${USER_ID}`, 'POST');
+                if (res) {
+                    alert('Request submitted!');
+                    loadView('my-certs');
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>

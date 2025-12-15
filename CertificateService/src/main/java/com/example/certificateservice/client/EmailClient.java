@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 
-@FeignClient(name = "EMAIL-SERVICE", path = "/email")
+@FeignClient(name = "EMAIL-SERVICE", url = "http://localhost:8087", path = "/email")
 public interface EmailClient {
 
     @PostMapping(value = "/send", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
