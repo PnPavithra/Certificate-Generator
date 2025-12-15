@@ -61,7 +61,6 @@
                                 <th>Course Details</th>
                                 <th>College</th>
                                 <th>Status</th>
-                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -71,7 +70,7 @@
                     certs.forEach(c => {
                         const statusClass = `status-${c.status || 'PENDING'}`;
                         const action = c.status === 'APPROVED'
-                            ? `<button onclick="downloadCert('${c.certificateUrl}')" class="success btn-sm">Download PDF</button>`
+                            ? `<span style="color:var(--success)">Approved</span>`
                             : '<span style="color:#bdc3c7">-</span>';
 
                         html += `
@@ -83,7 +82,6 @@
                                 </td>
                                 <td>${c.college}</td>
                                 <td><span class="status-badge ${statusClass}">${c.status || 'PENDING'}</span></td>
-                                <td>${action}</td>
                             </tr>
                         `;
                     });
@@ -123,14 +121,7 @@
             }
         }
 
-        function downloadCert(url) {
-            // Mock download for now, or open in new tab
-            if (url) {
-                window.open(url, '_blank');
-            } else {
-                alert('URL not available');
-            }
-        }
+
     </script>
 </body>
 
