@@ -4,67 +4,112 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Certificate Automation System</title>
+    <title>Certificate Management System</title>
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap"
-        rel="stylesheet">
 </head>
 
 <body>
-    <div class="glass-card center-text">
-        <h1>Welcome</h1>
-        <p>Certificate Automation System</p>
-        <br>
-        <div id="role-selection">
-            <h2>Select Role</h2>
-            <div class="flex-row">
-                <button onclick="showLogin('student')">Student</button>
-                <button onclick="showLogin('admin')"
-                    style="background: linear-gradient(135deg, #a29bfe, #6c5ce7);">Admin</button>
-            </div>
+    <div class="landing-container">
+        <h1>📜 Certificate System</h1>
+        <p>Select your role to continue</p>
+
+        <div class="role-buttons">
+            <button id="btn-student" class="role-btn student-btn" onclick="selectRole('student')">
+                👨‍🎓 Student
+            </button>
+            <button id="btn-admin" class="role-btn admin-btn" onclick="selectRole('admin')">
+                👨‍💼 Admin
+            </button>
         </div>
 
-        <div id="login-form" class="hidden" style="margin-top: 2rem;">
-            <h2 id="login-title">Login</h2>
-            <form onsubmit="handleLogin(event)">
-                <input type="text" id="username" placeholder="Enter ID (e.g. 1)" required>
-                <input type="password" id="password" placeholder="Password (Any)" required>
-                <button type="submit">Login</button>
-                <br><br>
-                <a href="#" onclick="resetView()" style="color: #ccc; text-decoration: none;">Back</a>
-            </form>
+        <div id="form-area" class="mt-20">
+            <input type="number" id="userId" class="hidden" placeholder="Enter your Student ID" min="1">
+            <input type="password" id="password" class="hidden mt-10" placeholder="Enter Password">
+
+            <button id="proceedBtn" class="success mt-20 hidden" style="width: 100%; padding: 12px;"
+                onclick="proceedWithRole()">
+                Proceed
+            </button>
+        </div>
+
+        <div class="info-text mt-20"
+            style="color: #95a5a6; font-size: 0.9em; padding-top: 20px; border-top: 1px solid #eee;">
+            ℹ️ Students: Enter ID & Password | Admins: Enter Password only
         </div>
     </div>
 
-    <script src="app.js"></script>
     <script>
-        let currentRole = '';
+        const ADMIN_PASSWORD = 'admin123';
 
-        function showLogin(role) {
-            currentRole = role;
-            document.getElementById('role-selection').classList.add('hidden');
-            document.getElementById('login-form').classList.remove('hidden');
-            document.getElementById('login-title').innerText = role === 'student' ? 'Student Login' : 'Admin Login';
-        }
+        let selectedRole = null;
 
-        function resetView() {
-            document.getElementById('role-selection').classList.remove('hidden');
-            document.getElementById('login-form').classList.add('hidden');
-        }
+        function selectRole(role) {
+            selectedRole = role;
+            const userIdInput = document.getElementById('userId');
+            const passwordInput = document.getElementById('password');
+            const proceedBtn = document.getElementById('proceedBtn');
+            const studentBtn = document.getElementById('btn-student');
+            const adminBtn = document.getElementById('btn-admin');
 
-        async function handleLogin(e) {
-            e.preventDefault();
-            const id = document.getElementById('username').value;
-            // Mock Auth: Just store ID and Role
-            localStorage.setItem('role', currentRole);
-            localStorage.setItem('userId', id);
+            // Toggle Active State
+            if (role === 'student') {
+                studentBtn.classList.add('active');
+                adminBtn.classList.remove('active');
 
-            if (currentRole === 'student') {
-                window.location.href = 'student_dashboard.html';
+                userIdInput.classList.remove('hidden');
+                passwordInput.classList.remove('hidden');
+                passwordInput.placeholder = 'Enter Password';
+                userIdInput.focus();
             } else {
+                adminBtn.classList.add('active');
+                studentBtn.classList.remove('active');
+
+                userIdInput.classList.add('hidden');
+                passwordInput.classList.remove('hidden');
+                passwordInput.placeholder = 'Enter Admin Password';
+                passwordInput.focus();
+            }
+            proceedBtn.classList.remove('hidden');
+        }
+
+        function proceedWithRole() {
+            const passwordInput = document.getElementById('password');
+            const password = passwordInput.value.trim();
+
+            if (password !== ADMIN_PASSWORD) {
+                alert('Invalid password!');
+                passwordInput.value = '';
+                return;
+            }
+
+            if (selectedRole === 'student') {
+                const userId = document.getElementById('userId').value.trim();
+                if (!userId) {
+                    alert('Please enter your Student ID');
+                    return;
+                }
+                localStorage.setItem('userId', userId);
+                localStorage.setItem('role', 'student');
+                window.location.href = 'student_dashboard.html';
+            } else if (selectedRole === 'admin') {
+                localStorage.setItem('userId', 'admin');
+                localStorage.setItem('role', 'admin');
                 window.location.href = 'admin_dashboard.html';
             }
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const userIdInput = document.getElementById('userId');
+            const passwordInput = document.getElementById('password');
+
+            userIdInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') proceedWithRole();
+            });
+
+            passwordInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') proceedWithRole();
+            });
+        });
     </script>
 </body>
 

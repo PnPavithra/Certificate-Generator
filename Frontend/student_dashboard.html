@@ -5,15 +5,16 @@
     <meta charset="UTF-8">
     <title>Student Dashboard</title>
     <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
 </head>
 
 <body>
     <div class="container dashboard-grid">
         <aside class="sidebar">
-            <h2>Student Menu</h2>
+            <h2>🎓 Student</h2>
             <button class="nav-btn active" onclick="loadView('my-certs')">My Certificates</button>
             <button class="nav-btn" onclick="loadView('request-cert')">Request Certificate</button>
-            <br><br>
+            <div style="margin-top: auto;"></div>
             <button class="danger" onclick="logout()">Logout</button>
         </aside>
 
@@ -24,32 +25,40 @@
 
     <script src="app.js"></script>
     <script>
-        // Load initial view
         loadView('my-certs');
 
         async function loadView(view) {
             const content = document.getElementById('content');
-            // Update buttons
+
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-            event && event.target.matches('.nav-btn') ? event.target.classList.add('active') : null;
+            const btns = document.querySelectorAll('.nav-btn');
+            if (view === 'my-certs') btns[0].classList.add('active');
+            if (view === 'request-cert') btns[1].classList.add('active');
 
             if (view === 'my-certs') {
-                content.innerHTML = '<h2>Loading...</h2>';
+                content.innerHTML = '<h2 class="animate-pulse">Loading...</h2>';
                 const certs = await apiCall(`/certificate/student/${USER_ID}`);
+
                 if (!certs) {
-                    content.innerHTML = '<h2>Error loading certificates</h2>';
+                    content.innerHTML = `
+                        <div style="text-align:center; margin-top:50px;">
+                            <h2 style="color:var(--danger)">Unable to load certificates</h2>
+                            <p>Please try again later.</p>
+                        </div>
+                    `;
                     return;
                 }
 
                 let html = `
-                    <h2>My Certificates</h2>
+                    <div class="flex-row">
+                        <h2>My Certificates</h2>
+                        <button class="success" onclick="loadView('my-certs')">Refresh</button>
+                    </div>
                     <table>
                         <thead>
                             <tr>
-                                <th>Cert ID</th>
-                                <th>Student ID</th>
-                                <th>Name</th>
-                                <th>Course</th>
+                                <th>ID</th>
+                                <th>Course Details</th>
                                 <th>College</th>
                                 <th>Status</th>
                                 <th>Action</th>
@@ -58,44 +67,68 @@
                         <tbody>
                 `;
 
-                certs.forEach(c => {
-                    const statusClass = `status-${c.status || 'PENDING'}`;
-                    const action = c.status === 'APPROVED' ? `<a href="#" onclick="alert('File at: ${c.certificateUrl}')" style="color:white">Download</a>` : '-';
+                if (certs.length > 0) {
+                    certs.forEach(c => {
+                        const statusClass = `status-${c.status || 'PENDING'}`;
+                        const action = c.status === 'APPROVED'
+                            ? `<button onclick="downloadCert('${c.certificateUrl}')" class="success btn-sm">Download PDF</button>`
+                            : '<span style="color:#bdc3c7">-</span>';
 
-                    html += `
-                        <tr>
-                            <td>${c.id || '-'}</td>
-                            <td>${c.studentId || '-'}</td>
-                            <td>${c.studentName || '-'}</td>
-                            <td>${c.course}</td>
-                            <td>${c.college}</td>
-                            <td><span class="status-badge ${statusClass}">${c.status || 'PENDING'}</span></td>
-                            <td>${action}</td>
-                        </tr>
-                    `;
-                });
+                        html += `
+                            <tr>
+                                <td>#${c.id || '-'}</td>
+                                <td>
+                                    <strong>${c.course}</strong><br>
+                                    <span style="font-size:0.85em; color:#7f8c8d">ID: ${c.studentId}</span>
+                                </td>
+                                <td>${c.college}</td>
+                                <td><span class="status-badge ${statusClass}">${c.status || 'PENDING'}</span></td>
+                                <td>${action}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html += `<tr><td colspan="5" style="text-align:center; padding: 30px;">No certificates found. Request one now!</td></tr>`;
+                }
 
                 html += '</tbody></table>';
                 content.innerHTML = html;
 
             } else if (view === 'request-cert') {
                 content.innerHTML = `
-                    <h2>Request New Certificate</h2>
-                    <p>Click below to request a certificate for your completion.</p>
-                    <br>
-                    <button class="success" onclick="requestCert()">Submit Request</button>
+                    <div class="landing-container" style="max-width: 600px; margin: 0 auto; box-shadow:none; background: transparent;">
+                        <h2 style="text-align:center;">Request New Certificate</h2>
+                        <p style="text-align:center; color: #555;">Complete your request by confirming below.</p>
+                        
+                        <div style="background: rgba(255,255,255,0.5); padding: 30px; border-radius: 15px; margin-top: 20px;">
+                            <div style="text-align: center;">
+                                <img src="https://cdn-icons-png.flaticon.com/512/2912/2912761.png" width="100" style="margin-bottom: 20px; opacity: 0.8;">
+                                <p>You are about to request a certificate for your completed course.</p>
+                                <br>
+                                <button class="success" style="width: 100%; padding: 15px; font-size: 1.1rem;" onclick="requestCert()">Submit Request</button>
+                            </div>
+                        </div>
+                    </div>
                 `;
             }
         }
 
         async function requestCert() {
             if (confirm('Are you sure you want to request a certificate?')) {
-                // Post to /certificate/request?studentId=...
                 const res = await apiCall(`/certificate/request?studentId=${USER_ID}`, 'POST');
                 if (res) {
-                    alert('Request submitted!');
+                    alert('Request submitted successfully!');
                     loadView('my-certs');
                 }
+            }
+        }
+
+        function downloadCert(url) {
+            // Mock download for now, or open in new tab
+            if (url) {
+                window.open(url, '_blank');
+            } else {
+                alert('URL not available');
             }
         }
     </script>

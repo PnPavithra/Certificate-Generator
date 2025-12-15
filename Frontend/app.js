@@ -30,8 +30,13 @@ async function apiCall(endpoint, method = 'GET', body = null) {
 const USER_ID = localStorage.getItem('userId');
 const ROLE = localStorage.getItem('role');
 
-if (!USER_ID && !window.location.href.includes('index.html')) {
-    window.location.href = 'index.html';
+// Redirect to index.html only if trying to access dashboard without authentication (and not on index.html)
+if (!ROLE || !USER_ID) {
+    // Only redirect if we're on a protected page (not index.html)
+    const currentPage = window.location.pathname.split('/').pop();
+    if (currentPage && currentPage !== 'index.html' && currentPage !== '') {
+        window.location.href = 'index.html';
+    }
 }
 
 function logout() {

@@ -5,15 +5,16 @@
     <meta charset="UTF-8">
     <title>Admin Dashboard</title>
     <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
 </head>
 
 <body>
     <div class="container dashboard-grid">
         <aside class="sidebar">
-            <h2>Admin Menu</h2>
+            <h2>📜 Admin</h2>
             <button class="nav-btn active" onclick="loadView('certs')">Certificate Requests</button>
             <button class="nav-btn" onclick="loadView('students')">Manage Students</button>
-            <br><br>
+            <div style="margin-top: auto;"></div>
             <button class="danger" onclick="logout()">Logout</button>
         </aside>
 
@@ -22,26 +23,34 @@
         </main>
     </div>
 
-    <!-- Add Student Modal (Simple prompt implementation in JS for speed) -->
-
     <script src="app.js"></script>
     <script>
         loadView('certs');
 
         async function loadView(view) {
             const content = document.getElementById('content');
+
+            // Update Sidebar Active State
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            // Find the button that calls this view (approximation)
+            const btns = document.querySelectorAll('.nav-btn');
+            if (view === 'certs') btns[0].classList.add('active');
+            if (view === 'students') btns[1].classList.add('active');
+
             if (view === 'certs') {
-                content.innerHTML = '<h2>Loading Requests...</h2>';
+                content.innerHTML = '<h2 class="animate-pulse">Loading Requests...</h2>';
                 const certs = await apiCall('/certificate/all');
 
                 let html = `
-                    <h2>Certificate Requests</h2>
+                    <div class="flex-row">
+                        <h2>Certificate Requests</h2>
+                        <button class="success" onclick="loadView('certs')">Refresh</button>
+                    </div>
                     <table>
                         <thead>
                             <tr>
-                                <th>Cert ID</th>
-                                <th>Student ID</th>
-                                <th>Student Name</th>
+                                <th>ID</th>
+                                <th>Student</th>
                                 <th>Course</th>
                                 <th>Status</th>
                                 <th>Actions</th>
@@ -50,62 +59,112 @@
                         <tbody>
                 `;
 
-                if (certs) certs.forEach(c => {
-                    const status = c.status || 'PENDING';
-                    let actions = '-';
-                    if (status === 'PENDING') {
-                        actions = `
-                            <button class="success" style="padding: 5px 15px; font-size: 0.8rem" onclick="updateCert(${c.id}, 'approve')">Approve</button>
-                            <button class="danger" style="padding: 5px 15px; font-size: 0.8rem" onclick="updateCert(${c.id}, 'reject')">Reject</button>
-                        `;
-                    }
+                if (certs && certs.length > 0) {
+                    certs.forEach(c => {
+                        const status = c.status || 'PENDING';
+                        let actions = '-';
+                        if (status === 'PENDING') {
+                            actions = `
+                                <button class="success btn-sm" onclick="updateCert(${c.id}, 'approve')">Approve</button>
+                                <button class="danger btn-sm" onclick="updateCert(${c.id}, 'reject')">Reject</button>
+                            `;
+                        }
 
-                    html += `
-                        <tr>
-                            <td>${c.id || '-'}</td>
-                            <td>${c.studentId || '-'}</td>
-                            <td>${c.studentName}</td>
-                            <td>${c.course}</td>
-                            <td><span class="status-badge status-${status}">${status}</span></td>
-                            <td>${actions}</td>
-                        </tr>
-                    `;
-                });
+                        html += `
+                            <tr>
+                                <td>#${c.id}</td>
+                                <td>
+                                    <strong>${c.studentName}</strong><br>
+                                    <span style="font-size:0.85em; color:#7f8c8d">ID: ${c.studentId}</span>
+                                </td>
+                                <td>${c.course}</td>
+                                <td><span class="status-badge status-${status}">${status}</span></td>
+                                <td><div style="display:flex; gap:5px;">${actions}</div></td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html += `<tr><td colspan="5" style="text-align:center; padding: 20px;">No requests found</td></tr>`;
+                }
                 content.innerHTML = html + '</tbody></table>';
 
             } else if (view === 'students') {
-                content.innerHTML = '<h2>Loading Students...</h2>';
+                content.innerHTML = '<h2 class="animate-pulse">Loading Students...</h2>';
                 const students = await apiCall('/students');
 
                 let html = `
                     <div class="flex-row">
                         <h2>Manage Students</h2>
-                        <button onclick="addStudent()">+ Add Student</button>
+                        <button class="success" onclick="showAddForm()">+ Add Student</button>
                     </div>
+                    <div id="addFormContainer"></div>
                     <table>
                         <thead>
                             <tr>
                                 <th>ID</th>
                                 <th>Name</th>
-                                <th>Email</th>
+                                <th>Contact</th>
+                                <th>Details</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                 `;
 
-                if (students) students.forEach(s => {
-                    html += `
-                        <tr>
-                            <td>${s.id}</td>
-                            <td>${s.name}</td>
-                            <td>${s.email}</td>
-                            <td>
-                                <button onclick="deleteStudent(${s.id})" class="danger" style="padding: 5px 10px; font-size:0.8rem">X</button>
-                            </td>
-                        </tr>
-                    `;
-                });
+                if (students && students.length > 0) {
+                    students.forEach(s => {
+                        html += `
+                            <tr id="student-row-${s.id}">
+                                <td>#${s.id}</td>
+                                <td><span id="name-${s.id}" style="font-weight:600">${s.name}</span></td>
+                                <td>
+                                    <span id="email-${s.id}">${s.email}</span>
+                                </td>
+                                <td>
+                                    Course: <span id="course-${s.id}">${s.course || '-'}</span><br>
+                                    College: <span id="college-${s.id}">${s.college || '-'}</span>
+                                </td>
+                                <td>
+                                    <div style="display:flex; gap:10px;">
+                                        <button onclick="toggleEditForm(${s.id})" class="info btn-sm" style="background:var(--info); color:white; padding: 6px 12px;">Edit</button>
+                                        <button onclick="deleteStudent(${s.id})" class="danger btn-sm" style="padding: 6px 12px;">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr id="edit-form-${s.id}" class="hidden">
+                                <td colspan="5">
+                                    <div class="edit-row-container">
+                                        <h4>Edit Student #${s.id}</h4>
+                                        <div class="edit-grid">
+                                            <div>
+                                                <label>Name</label>
+                                                <input type="text" id="edit-name-${s.id}" value="${s.name}">
+                                            </div>
+                                            <div>
+                                                <label>Email</label>
+                                                <input type="email" id="edit-email-${s.id}" value="${s.email}">
+                                            </div>
+                                            <div>
+                                                <label>College</label>
+                                                <input type="text" id="edit-college-${s.id}" value="${s.college || ''}">
+                                            </div>
+                                            <div>
+                                                <label>Course</label>
+                                                <input type="text" id="edit-course-${s.id}" value="${s.course || ''}">
+                                            </div>
+                                        </div>
+                                        <div style="display: flex; gap: 10px;">
+                                            <button onclick="saveStudent(${s.id})" class="success">Save Changes</button>
+                                            <button onclick="toggleEditForm(${s.id})" class="danger" style="background:#95a5a6">Cancel</button>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html += `<tr><td colspan="5" style="text-align:center;">No students found</td></tr>`;
+                }
                 content.innerHTML = html + '</tbody></table>';
             }
         }
@@ -114,24 +173,85 @@
             if (!confirm(`Are you sure you want to ${action} this request?`)) return;
             const res = await apiCall(`/certificate/${action}/${id}`, 'PUT');
             if (res) {
-                alert(`Request ${action}d!`);
+                // alert(`Request ${action}d!`);
                 loadView('certs');
             }
         }
 
-        async function addStudent() {
-            // Simple prompt based input for now (Premium modal takes more logic)
-            // Ideally use a hidden form toggling
-            const name = prompt("Enter Name:");
-            if (!name) return;
-            const email = prompt("Enter Email:");
-            const college = prompt("Enter College:");
-            const course = prompt("Enter Course:");
+        function showAddForm() {
+            const container = document.getElementById('addFormContainer');
+            container.innerHTML = `
+                <div class="edit-row-container" style="border-left: 5px solid var(--success);">
+                    <h4>Add New Student</h4>
+                    <div class="edit-grid">
+                        <div>
+                            <label>Name</label>
+                            <input type="text" id="add-name" placeholder="Full Name">
+                        </div>
+                        <div>
+                            <label>Email</label>
+                            <input type="email" id="add-email" placeholder="Email Address">
+                        </div>
+                        <div>
+                            <label>College</label>
+                            <input type="text" id="add-college" placeholder="College Name">
+                        </div>
+                        <div>
+                            <label>Course</label>
+                            <input type="text" id="add-course" placeholder="Course Name">
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button onclick="saveNewStudent()" class="success">Add Student</button>
+                        <button onclick="cancelAddForm()" class="danger" style="background:#95a5a6">Cancel</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function cancelAddForm() {
+            document.getElementById('addFormContainer').innerHTML = '';
+        }
+
+        async function saveNewStudent() {
+            const name = document.getElementById('add-name').value.trim();
+            const email = document.getElementById('add-email').value.trim();
+            const college = document.getElementById('add-college').value.trim();
+            const course = document.getElementById('add-course').value.trim();
+
+            if (!name || !email) {
+                alert('Name and Email are required!');
+                return;
+            }
 
             const body = { name, email, college, course };
             const res = await apiCall('/students', 'POST', body);
             if (res) {
-                alert("Student added!");
+                // alert("Student added!");
+                loadView('students');
+            }
+        }
+
+        function toggleEditForm(id) {
+            const editRow = document.getElementById(`edit-form-${id}`);
+            editRow.classList.toggle('hidden');
+        }
+
+        async function saveStudent(id) {
+            const name = document.getElementById(`edit-name-${id}`).value.trim();
+            const email = document.getElementById(`edit-email-${id}`).value.trim();
+            const college = document.getElementById(`edit-college-${id}`).value.trim();
+            const course = document.getElementById(`edit-course-${id}`).value.trim();
+
+            if (!name || !email) {
+                alert('Name and Email are required!');
+                return;
+            }
+
+            const body = { name, email, college, course };
+            const res = await apiCall(`/students/${id}`, 'PUT', body);
+            if (res) {
+                alert("Student updated!");
                 loadView('students');
             }
         }
